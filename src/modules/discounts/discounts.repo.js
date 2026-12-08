@@ -1,0 +1,36 @@
+const {exec}=require('../../db/pool');
+
+exports.opdVisit=async(id,client)=>
+(await exec(client) ("SELECT patient_id,fee_amount AS base,'OPD fee' AS label FROM visits WHERE id=$1 AND visit_type='OPD'",[id])).rows[0];
+
+exports.therapy=async(id,client)=>
+(await exec(client)(
+    `SELECT s.patient_id,(s.charge_amount +s.vip_extra_charge) AS base,t.name AS label,s.status
+    FROM therapy_sessions s JOIN therapy_master t ON t.id=s.therapy_id WHERE s.id=$1`,[id])).rows[0];
+
+exports.admission=async(id,client)=>
+(await exec(client)(
+    `SELECT s.patient_id,status FROM admissions WHERE id=$1`,[id])).rows[0];
+
+exports.insert=async(d,userId,client)=>
+(await exec(client)(
+    `INSERT INTO discounts (patient_id,target_type,target_id,label,label,base_amount,percent,amount,allowed_by_doctor_id,request_note,request_by)
+    VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) RETURNING *`,
+    [d.patientId,d.targetType,d.targetId,d.label,d.base,d.percent ?? null,d.amount,d.allowedBy,d.note ?? null,userId])).rows[0];
+
+
+exports.list=async({status,limit,offset})=>{
+    const rows=(await exec()(
+        `SELECT d.*,p.uhid,p.name AS patient,a.full_name AS allowed_by,r.username AS entered_by,x.username AS decided_by_name
+        FROM discounts d JOIN patients p ON p.id=d.patient_id JOIN users a ON a.id=d.allowed_by_doctor_id JOIN users r ON r.id=d.requested_by LEFT JOIN users x ON x.id=decided_by
+        WHERE ($1::text IS NULL OR d.status=$1) ORDER BY d.id DESC LIMIT $2 OFFSET $3`,[status || null ,limit,offset])).rows;
+    
+    const total = (await exec()('SELECT count(*)::int AS n FROM discounts WHERE ($1::text IS NULL OR status = $1)', [status || null])).rows[0].n;
+    return {rows,total};
+    
+    }
+
+    exports.lock=async(id,client)=>(await exec(client)('SELECT * FROM discounts WHERE id=$1 FOR UPDATE',[id])).rows[0];
+
+    exports.decide=async(id,status,note,userId,client)=>
+    (await exec(client)('UPDATE discounts SET status=$2,decision_note=$3,decided_by=$4,decided_at=now() WHERE id=$1 RETURNING *',[id,status,note ?? null,userId])).rows[0];
