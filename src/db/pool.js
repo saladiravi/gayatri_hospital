@@ -11,7 +11,7 @@ const pool = new Pool({
   idleTimeoutMillis: 30000,
   connectionTimeoutMillis: 5000,
   statement_timeout: 15000,
-  ssl: config.db.ssl ? { rejectUnauthorized: true } : false,
+  ssl: config.db.ssl ? { rejectUnauthorized: false  } : false,
 });
 
 

@@ -13,8 +13,6 @@ module.exports = {
     poolMax: Number(process.env.DB_POOL_MAX || 20),
     ssl: process.env.DB_SSL === 'true',
   },
-
-  fdjfkfn
   jwt: {
     accessSecret: need('JWT_ACCESS_SECRET'),
     accessExpires: process.env.JWT_ACCESS_EXPIRES || '15m',
