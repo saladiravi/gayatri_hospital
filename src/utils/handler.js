@@ -1,4 +1,5 @@
 const asyncHandler= require('./asyncHandler');
+const formatDates = require('./formatDates');
 
 module.exports=(fn,status =200)=>
     asyncHandler(async (req,res)=>{
@@ -6,11 +7,13 @@ module.exports=(fn,status =200)=>
        if(out && out.__list){
         return res.status(status).json({
             success:true,
-            data:out.rows,
+            statusCode: status,
+             data: formatDates(out.rows),
+            // data:out.rows,
             meta:out.meta
         });
         }
-         res.status(status).json({success:true,data:out})
+         res.status(status).json({success:true, statusCode: status,data: formatDates(out),})
       
     })
 

@@ -4,7 +4,13 @@ const bcrypt = require('bcrypt');
 const { pool } = require('../src/db/pool');
 
 const users = [
-  ['admin', 'Hospital Admin', 'ADMIN']
+  ['admin', 'Hospital Admin', 'ADMIN'],
+  ['reception1', 'Front Desk', 'RECEPTION'],
+  ['nurse1', 'Ward Nurse', 'NURSE'],
+  ['dr.sharma', 'Dr. Sharma', 'DOCTOR'],
+  ['dr.iyer', 'Dr. Iyer', 'DOCTOR'],
+  ['pharmacy1', 'Pharmacist', 'PHARMACY'],
+  ['auditor1', 'Auditor', 'AUDIT'],
 ];
 
 (async () => {

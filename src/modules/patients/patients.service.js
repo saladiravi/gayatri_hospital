@@ -83,3 +83,5 @@ exports.listVisits = async (q) => {
   const { rows, total } = await repo.listVisits({ ...q, ...p });
   return list(rows, total, p);
 };
+
+exports.listDoctors = () => repo.listDoctors();

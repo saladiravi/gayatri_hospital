@@ -4,7 +4,7 @@ const { buildUpdate } = require('../../utils/sql');
 exports.find = async (id, client) => (await exec(client)('SELECT * FROM appointments WHERE id = $1', [id])).rows[0];
 
 exports.isActiveDoctor = async (id, client) =>
-  (await exec(client)("SELECT 1 FROM users WHERE id = $1 AND role = 'DOCTOR' AND is_active", [id])).rowCount > 0;
+  (await exec(client)("SELECT 1 FROM users WHERE id = $1 AND role IN ('DOCTOR','ADMIN') AND is_active", [id])).rowCount > 0;
 
 exports.patientExists = async (id, client) => (await exec(client)('SELECT 1 FROM patients WHERE id = $1', [id])).rowCount > 0;
 

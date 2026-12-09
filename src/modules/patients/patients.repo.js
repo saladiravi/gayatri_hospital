@@ -10,14 +10,14 @@ exports.findById = async (id, client) => (await exec(client)('SELECT * FROM pati
 exports.insertPatient = async (p, userId, client) =>
   (await exec(client)(
     `INSERT INTO patients (uhid, name, age, gender, phone, address, emergency_contact, allergies, id_proof, abha_number,
-        general_consent, dpdp_consent, rights_explained, created_by)
-     VALUES ('UH-' || nextval('uhid_seq'), $1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13) RETURNING *`,
+        general_consent, dpdp_consent, rights_explained, created_by,emergency_name)
+     VALUES ('UH-' || nextval('uhid_seq'), $1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14) RETURNING *`,
     [p.name, p.age, p.gender, p.phone, p.address ?? null, p.emergencyContact ?? null, p.allergies || 'None known',
-     p.idProof ?? null, p.abhaNumber ?? null, p.generalConsent, p.dpdpConsent, p.rightsExplained, userId])).rows[0];
-
+     p.idProof ?? null, p.abhaNumber ?? null, p.generalConsent, p.dpdpConsent, p.rightsExplained, userId ,p.emergency_name ?? null])).rows[0];
+ 
 exports.update = async (id, data, client) => {
   const q = buildUpdate('patients', id, data, {
-    name: 'name', age: 'age', gender: 'gender', phone: 'phone', address: 'address', emergencyContact: 'emergency_contact',
+    name: 'name', age: 'age', gender: 'gender', phone: 'phone', address: 'address', emergencyContact: 'emergency_contact',emergency_name: 'emergency_Name',
     allergies: 'allergies', idProof: 'id_proof', abhaNumber: 'abha_number', generalConsent: 'general_consent',
     rightsExplained: 'rights_explained',
   }, 'updated_at = now()');
@@ -30,8 +30,11 @@ exports.nextToken = async (client) =>
     `INSERT INTO daily_counters (counter_date, counter_name, value) VALUES (CURRENT_DATE, 'OPD_TOKEN', 1)
      ON CONFLICT (counter_date, counter_name) DO UPDATE SET value = daily_counters.value + 1 RETURNING value`)).rows[0].value;
 
+// exports.isActiveDoctor = async (doctorId, client) =>
+//   (await exec(client)("SELECT 1 FROM users WHERE id = $1 AND role = 'DOCTOR' AND is_active", [doctorId])).rowCount > 0;
+
 exports.isActiveDoctor = async (doctorId, client) =>
-  (await exec(client)("SELECT 1 FROM users WHERE id = $1 AND role = 'DOCTOR' AND is_active", [doctorId])).rowCount > 0;
+  (await exec(client)("SELECT 1 FROM users WHERE id = $1 AND role IN ('DOCTOR','ADMIN') AND is_active", [doctorId])).rowCount > 0;
 
 // the active doctor with the fewest OPD visits today
 exports.pickDoctorId = async (client) => {
@@ -117,3 +120,8 @@ exports.history = async (id) => {
     documents: await q(`SELECT id, doc_type, file_name, uploaded_at, is_void FROM documents WHERE patient_id = $1 ORDER BY id DESC`),
   };
 };
+
+exports.listDoctors = async () =>
+  (await exec()(
+    `SELECT id, full_name, role FROM users
+      WHERE role IN ('DOCTOR','ADMIN') AND is_active ORDER BY full_name`)).rows;
