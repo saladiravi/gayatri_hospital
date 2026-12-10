@@ -19,6 +19,8 @@ exports.create=async(input,admin)=>{
     const user=await repo.insert(
         {
             username:input.username,
+            email:input.email,
+            phnumber:input.phnumber,
             fullName:input.fullName,
             role:input.role,
             passwordHash,

@@ -102,7 +102,7 @@ exports.history = async (id) => {
   return {
     visits: await q(`SELECT v.id, v.visit_date, v.visit_type, v.status, v.token_no, v.fee_amount, v.complaint, u.full_name AS doctor
                        FROM visits v LEFT JOIN users u ON u.id = v.doctor_id WHERE v.patient_id = $1 ORDER BY v.id DESC`),
-    consultations: await q(`SELECT c.id, c.visit_id, cdiagnosis., c.notes, c.follow_up_date, c.allergy_override_reason, c.created_at,
+    consultations: await q(`SELECT c.id, c.visit_id, c.diagnosis, c.notes, c.follow_up_date, c.allergy_override_reason, c.created_at,
         u.full_name AS doctor, (SELECT pr.status FROM prescriptions pr WHERE pr.consultation_id = c.id) AS prescription_status,
         (SELECT COALESCE(json_agg(json_build_object('medicine', m.name, 'dose', pi.dose, 'pattern', pi.pattern, 'days', pi.days, 'quantity', pi.quantity)), '[]'::json)
            FROM prescriptions pr JOIN prescription_items pi ON pi.prescription_id = pr.id JOIN medicines m ON m.id = pi.medicine_id

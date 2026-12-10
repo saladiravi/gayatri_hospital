@@ -10,8 +10,8 @@ exports.findById=async(id,client)=>
 
 exports.insert=async(u,createdBy,client)=>
 (await exec(client)(
-    `INSERT INTO users (username,full_name,role,password_hash,created_by) VALUES($1,$2,$3,$4,$5) RETURNING ${SAFE}`,
-    [u.username,u.fullName,u.role,u.passwordHash,createdBy])).rows[0];
+    `INSERT INTO users (username,full_name,role,password_hash,created_by,email,phnumber) VALUES($1,$2,$3,$4,$5,$6,$7) RETURNING ${SAFE}`,
+    [u.username,u.fullName,u.role,u.passwordHash,createdBy,u.email,u.phnumber])).rows[0];
 
 
  exports.list=async({q,role,active,limit,offset})=>{
