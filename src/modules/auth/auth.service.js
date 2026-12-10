@@ -17,7 +17,7 @@ exports.login=async({username, password})=>{
     audit(c,{id:user ? user.id:null,username,role:user ? user.role:null},
         'LOGIN_FAILED', 'users',user ? user.id :null));
 
-        throw new AppError(401,'INVALID_CREDENTIALS','Invalid username or password');
+        throw new AppError(400,'INVALID_CREDENTIALS','Invalid username or password');
         }
        
         await withTransaction(async(c)=>{

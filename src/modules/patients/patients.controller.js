@@ -1,7 +1,7 @@
 const handler = require('../../utils/handler');
 const service = require('./patients.service');
 
-exports.register = handler((req) => service.register(req.body, req.user), 201);
+exports.register = handler((req) => service.register(req.body, req.user), 201,'Patient registered successfully');   
 exports.list = handler((req) => service.list(req.query));
 exports.get = handler((req) => service.get(req.params.id));
 exports.update = handler((req) => service.update(req.params.id, req.body, req.user));

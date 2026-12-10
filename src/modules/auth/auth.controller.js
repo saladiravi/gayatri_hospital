@@ -5,6 +5,7 @@ exports.login=asyncHandler(async(req,res)=>{
     const data=await service.login(req.body);
     res.json({
         statusCode:200,
+        message:'login Successfully',
         success:true,
         data
     })
