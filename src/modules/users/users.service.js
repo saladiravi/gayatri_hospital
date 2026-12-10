@@ -8,7 +8,7 @@ const repo=require("./users.repo");
 
 
 exports.create=async(input,admin)=>{
-    const passwordHash=await pw.hash(input,password);
+    const passwordHash=await pw.hash(input.password);
     return withTransaction(async(c)=>{
         if(await repo.findByUsername(input.username,c))
             throw new AppError(
