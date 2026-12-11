@@ -10,15 +10,10 @@ const repo=require("./users.repo");
 exports.create=async(input,admin)=>{
     const passwordHash=await pw.hash(input.password);
     return withTransaction(async(c)=>{
-        if(await repo.findByUsername(input.username,c))
-            throw new AppError(
-            409,
-            "USERNAME_TAKEN",
-            `Username "${input.username}" is already used`
-            );
+       
     const user=await repo.insert(
         {
-            username:input.username,
+           
             email:input.email,
             phnumber:input.phnumber,
             fullName:input.fullName,
@@ -31,7 +26,7 @@ exports.create=async(input,admin)=>{
     await audit(
         c,
         admin,
-        `CREATE_USER ${user.username} (${user.role})`,
+        `CREATE_USER ${user.fullName} (${user.role})`,
         "users",
         user.id,
     ) 

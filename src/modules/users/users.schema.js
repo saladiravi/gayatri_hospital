@@ -16,7 +16,6 @@ const phnumber = z.string()
 const createUser=z.object({
   body:z.object({
     fullName:z.string().trim().min(2,'full name is too short').max(100),
-    username:z.string().trim().toLowerCase().regex(/^[a-z0-9._-]{1,20}$/,'only letters,numbers,. _ - allowed (max 20'),
     role:z.enum(ROLES),
     email,
     phnumber,

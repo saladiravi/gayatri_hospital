@@ -30,3 +30,48 @@ exports.login=async({username, password})=>{
             user:{id:user.id,username:user.username,fullName:user.fullName,role:user.role},
         };
 };
+
+
+exports.loginemail = async ({ email, password }) => {
+    const user = await repo.findByemail(email);
+
+    const ok = user && user.is_active &&
+        (await bcrypt.compare(password, user.password_hash));
+
+    if (!ok) {
+        await withTransaction(async (c) => {
+            await audit(
+                c,
+                {
+                    id: user ? user.id : null,
+                    email,
+                    role: user ? user.role : null
+                },
+                'LOGIN_FAILED',
+                'users',
+                user ? user.id : null
+            );
+        });
+
+        throw new AppError(
+            400,
+            'INVALID_CREDENTIALS',
+            'Invalid email or password'
+        );
+    }
+
+    await withTransaction(async (c) => {
+        await repo.touchLastLogin(user.id, c);
+        await audit(c, user, 'LOGIN', 'users', user.id);
+    });
+
+    return {
+        accessToken: signAccess(user),
+        user: {
+            id: user.id,
+            email: user.email,
+            fullName: user.full_name,
+            role: user.role
+        }
+    };
+};

@@ -8,7 +8,7 @@ module.exports=(req,res,next)=>{
 
     try{
         const payload=verifyAccess(token);
-        req.user={id:payload.sub,username:payload.username, role:payload.role};
+       req.user = { id: payload.sub, email: payload.email, role: payload.role };
         next();
 
     }catch(e){
