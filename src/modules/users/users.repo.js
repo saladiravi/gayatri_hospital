@@ -1,21 +1,31 @@
 const {exec} =require('../../db/pool');
 
-const SAFE='id,username,full_name,role,is_active,last_login_at,created_at';
+const SAFE='id,full_name,email,phnumber,role,is_active,last_login_at,created_at';
 
-exports.findByUsername=async(username,client)=>
-  (await exec(client)('SELECT id FROM users WHERE username=$1',[username])).rows[0];
 
 exports.findById=async(id,client)=>
 (await exec(client)(`SELECT ${SAFE} FROM users WHERE id=$1`,[id])).rows[0];
 
-exports.insert=async(u,createdBy,client)=>
-(await exec(client)(
-    `INSERT INTO users (username,full_name,role,password_hash,created_by,email,phnumber) VALUES($1,$2,$3,$4,$5,$6,$7) RETURNING ${SAFE}`,
-    [u.username,u.fullName,u.role,u.passwordHash,createdBy,u.email,u.phnumber])).rows[0];
+
+exports.insert = async (u, createdBy, client) =>
+    (await exec(client)(
+        `INSERT INTO users
+        (full_name, role, password_hash, created_by, email, phnumber)
+        VALUES ($1, $2, $3, $4, $5, $6)
+        RETURNING ${SAFE}`,
+        [
+            u.fullName,
+            u.role,
+            u.passwordHash,
+            createdBy,
+            u.email,
+            u.phnumber
+        ]
+    )).rows[0];
 
 
  exports.list=async({q,role,active,limit,offset})=>{
-    const where=`($1::text IS NULL OR username ILIKE $1 OR full_name ILIKE $1)
+    const where=`($1::text IS NULL OR  full_name ILIKE $1)
     AND ($2::text IS NULL OR role=$2)
     AND ($3::boolean IS NULL OR is_active=$3)`;
 

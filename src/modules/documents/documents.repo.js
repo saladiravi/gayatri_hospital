@@ -11,7 +11,7 @@ exports.find = async (id, client) => (await exec(client)('SELECT * FROM document
  
 exports.list = async ({ patientId, limit, offset }) => {
   const rows = (await exec()(
-    `SELECT d.id, d.patient_id, p.uhid, p.name AS patient, d.doc_type, d.file_name, d.mime_type, d.size_bytes, d.uploaded_at, u.username AS uploaded_by,
+    `SELECT d.id, d.patient_id, p.uhid, p.name AS patient, d.doc_type, d.file_name, d.mime_type, d.size_bytes, d.uploaded_at, u.full_name AS uploaded_by,
             d.is_void, d.void_reason, d.voided_at
        FROM documents d JOIN patients p ON p.id = d.patient_id JOIN users u ON u.id = d.uploaded_by
       WHERE ($1::bigint IS NULL OR d.patient_id = $1) ORDER BY d.id DESC LIMIT $2 OFFSET $3`, [patientId || null, limit, offset])).rows;

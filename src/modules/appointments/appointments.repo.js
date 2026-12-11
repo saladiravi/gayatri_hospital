@@ -41,7 +41,7 @@ exports.list = async ({ date, doctorId, patientId, status, limit, offset }) => {
      AND ($3::bigint IS NULL OR a.patient_id = $3) AND ($4::text IS NULL OR a.status = $4)`;
   const args = [date || null, doctorId || null, patientId || null, status || null];
   const rows = (await exec()(
-    `SELECT a.*, p.uhid, p.name AS patient, p.phone, d.full_name AS doctor, u.username AS booked_by
+    `SELECT a.*, p.uhid, p.name AS patient, p.phone, d.full_name AS doctor, AS booked_by
        FROM appointments a JOIN patients p ON p.id = a.patient_id JOIN users d ON d.id = a.doctor_id LEFT JOIN users u ON u.id = a.created_by
       WHERE ${where} ORDER BY a.appt_date, a.appt_time LIMIT $5 OFFSET $6`, [...args, limit, offset])).rows;
   const total = (await exec()(`SELECT count(*)::int AS n FROM appointments a WHERE ${where}`, args)).rows[0].n;

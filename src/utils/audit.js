@@ -15,13 +15,13 @@ module.exports=async function audit(client,user,action,entity,entityId){
 
     const hash=crypto
     .createHash('sha256')
-    .update(prevHash+at+(user.username || '') + action)
+    .update(prevHash+at+(user.full_name || '') + action)
     .digest('hex');
 
     await client.query(
-    `INSERT INTO audit_logs(logged_at,user_id,username,role,action,entity,entity_id,prev_hash,hash)
+    `INSERT INTO audit_logs(logged_at,user_id,full_name,role,action,entity,entity_id,prev_hash,hash)
     VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9)`,
-    [at,user.id|| null,user.username || null , user.role|| null,action,entity,
+    [at,user.id|| null,user.full_name || null , user.role|| null,action,entity,
         entityId==null ? null:String(entityId),prevHash,hash]
     );
 

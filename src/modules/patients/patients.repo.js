@@ -67,7 +67,7 @@ exports.list = async ({ q, today, limit, offset }) => {
     `SELECT p.*, lv.visit_type, lv.status AS visit_status, lv.token_no, lv.fee_amount, lv.visit_date AS last_visit_date,
             lv.complaint, d.full_name AS doctor,
             (SELECT count(*)::int FROM visits WHERE patient_id = p.id) AS visits_count,
-            (SELECT u.username FROM users u WHERE u.id = p.created_by) AS registered_by
+            (SELECT u.full_name FROM users u WHERE u.id = p.created_by) AS registered_by
      ${LIST_FROM} WHERE ${LIST_WHERE} ORDER BY p.id DESC LIMIT $3 OFFSET $4`, [...args, limit, offset])).rows;
   const total = (await exec()(`SELECT count(*)::int AS n ${LIST_FROM} WHERE ${LIST_WHERE}`, args)).rows[0].n;
   return { rows, total };

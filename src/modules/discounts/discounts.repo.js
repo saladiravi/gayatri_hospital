@@ -21,7 +21,7 @@ exports.insert=async(d,userId,client)=>
 
 exports.list=async({status,limit,offset})=>{
     const rows=(await exec()(
-        `SELECT d.*,p.uhid,p.name AS patient,a.full_name AS allowed_by,r.username AS entered_by,x.username AS decided_by_name
+        `SELECT d.*,p.uhid,p.name AS patient,a.full_name AS allowed_by,r.full_name AS entered_by,x.full_name AS decided_by_name
         FROM discounts d JOIN patients p ON p.id=d.patient_id JOIN users a ON a.id=d.allowed_by_doctor_id JOIN users r ON r.id=d.requested_by LEFT JOIN users x ON x.id=decided_by
         WHERE ($1::text IS NULL OR d.status=$1) ORDER BY d.id DESC LIMIT $2 OFFSET $3`,[status || null ,limit,offset])).rows;
     

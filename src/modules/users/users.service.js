@@ -72,7 +72,7 @@ exports.update=async(id,data,admin)=>
         await audit(
             c,
             admin,
-            `UPDATE_USER ${target.username} ${JSON.stringify(data)}`,
+            `UPDATE_USER ${target.full_name} ${JSON.stringify(data)}`,
             "users",
             id,
         );
