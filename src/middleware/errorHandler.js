@@ -4,6 +4,7 @@ module.exports = (err, req, res, next) => {
   if (err instanceof AppError) {
     return res.status(err.status).json({
       success: false,
+      statuscode: err.status,
       error: { code: err.code, message: err.message },
     });
   }
