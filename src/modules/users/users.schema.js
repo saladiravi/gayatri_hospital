@@ -48,4 +48,4 @@ const resetPassword =z.object({
   params:z.object({ id }),
   body:z.object({newPassword:password}).strict(),
 })
-module.exports={createUser,listUsers,updateUser,resetPassword}
+module.exports={createUser,listUsers,updateUser,resetPassword,idParam}

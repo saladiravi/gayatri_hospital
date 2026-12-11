@@ -93,3 +93,7 @@ exports.update=async(id,data,admin)=>
     }
 
     exports.roleMatrix=()=>matrix;
+
+
+    exports.deactivate = (id, admin) => exports.update(id, { isActive: false }, admin);
+exports.activate   = (id, admin) => exports.update(id, { isActive: true }, admin);

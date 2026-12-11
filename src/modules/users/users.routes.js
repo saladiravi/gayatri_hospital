@@ -12,6 +12,7 @@ router.get('/users',admin,validate(s.listUsers),c.list);
 router.patch('/users/:id',admin ,validate(s.updateUser),c.update);
 router.post('/users/:id/reset-password',admin,validate(s.resetPassword),c.resetpassword);
 router.get('/access/roles',admin,c.roles);
-
+router.patch('/users/:id/deactivate', admin, validate(s.idParam), c.deactivate);
+router.patch('/users/:id/activate',   admin, validate(s.idParam), c.activate);
 
 module.exports =router;

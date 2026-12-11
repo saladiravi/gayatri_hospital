@@ -1,4 +1,5 @@
 const {exec} =require('../../db/pool');
+const { buildUpdate } = require('../../utils/sql');
 
 const SAFE='id,full_name,email,phnumber,role,is_active,last_login_at,created_at';
 
@@ -41,7 +42,7 @@ exports.insert = async (u, createdBy, client) =>
 
 
  exports.update=async(id,data,client)=>{
-    const q=buildUpdate('users',id,data,{fullName:'full_name',role:'role',isActive:'is_active'},'updated_at = now()');
+    const q=buildUpdate('users',id,data,{fullName:'full_name',role:'role',isActive:'is_active',phnumber:'phnumber',email:'email'},'updated_at = now()');
     const r=await exec(client)(q.text,q.values);
     return r.rows[0] && (({passwor_hash, ...rest})=>rest)(r.rows[0]);
  }
