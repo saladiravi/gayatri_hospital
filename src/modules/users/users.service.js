@@ -7,31 +7,43 @@ const {withTransaction} =require("../../db/pool");
 const repo=require("./users.repo");
 
 
-exports.create=async(input,admin)=>{
-    const passwordHash=await pw.hash(input.password);
-    return withTransaction(async(c)=>{
-       
-    const user=await repo.insert(
-        {
-           
-            email:input.email,
-            phnumber:input.phnumber,
-            fullName:input.fullName,
-            role:input.role,
-            passwordHash,
-        },
-        admin.id,
-        c,
-    );
-    await audit(
-        c,
-        admin,
-        `CREATE_USER ${user.fullName} (${user.role})`,
-        "users",
-        user.id,
-    ) 
-    return user;       
-    })
+exports.create = async (input, admin) => {
+    const passwordHash = await pw.hash(input.password);
+
+    return withTransaction(async (c) => {
+
+        // Get the next sequence number
+        const lastUser = await repo.getLastSequence(c);
+
+        const userSequenceId = (lastUser?.id || 0) + 1;
+
+        // Generate formatted user ID
+        const userId = `SGAH-ST${String(userSequenceId).padStart(3, "0")}`;
+
+        const user = await repo.insert(
+            {
+                email: input.email,
+                phnumber: input.phnumber,
+                fullName: input.fullName,
+                role: input.role,
+                passwordHash,
+                userSequenceId,
+                userId
+            },
+            admin.id,
+            c
+        );
+
+        await audit(
+            c,
+            admin,
+            `CREATE_USER ${user.fullName} (${user.role})`,
+            "users",
+            user.id
+        );
+
+        return user;
+    });
 };
 
 exports.list=async (q)=>{
