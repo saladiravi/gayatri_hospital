@@ -15,6 +15,5 @@ router.post('/patients/:id/visits', staff, validate(s.addVisit), c.addVisit);
 router.get('/patients/:id/history', guard(access.patientHistory), validate(s.idParam), c.history);
 router.get('/visits', staff, validate(s.listVisits), c.listVisits);
 router.get('/doctors', staff, c.listDoctors);
-router.get('/listpatients',staff,c.patines)
 
 module.exports = router;
