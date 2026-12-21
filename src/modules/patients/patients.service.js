@@ -86,4 +86,4 @@ exports.listVisits = async (q) => {
 
 exports.listDoctors = () => repo.listDoctors();
 
- 
+ exports.listpatients=()=>repo.patient();

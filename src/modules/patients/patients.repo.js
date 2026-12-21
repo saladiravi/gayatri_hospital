@@ -129,3 +129,7 @@ exports.listDoctors = async () =>
     `SELECT id, full_name, role FROM users
       WHERE role IN ('DOCTOR','ADMIN') AND is_active ORDER BY full_name`)).rows;
  
+  exports.patient=async()=>
+    (await exec()(
+      `SELECT id,name,uhid FROM patients` 
+    )).rows

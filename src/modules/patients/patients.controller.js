@@ -9,3 +9,4 @@ exports.addVisit = handler((req) => service.addVisit(req.params.id, req.body, re
 exports.history = handler((req) => service.history(req.params.id, req.user));
 exports.listVisits = handler((req) => service.listVisits(req.query));
 exports.listDoctors = handler(() => service.listDoctors());
+exports.listpatient=handler(()=>service.listpatients());
