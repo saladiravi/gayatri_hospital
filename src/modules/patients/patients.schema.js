@@ -50,6 +50,8 @@ const updatePatient = z.object({
     rightsExplained: z.boolean().optional(),
 
     doctorId: id.optional(),
+    complaint: text(300).optional(),
+ 
 
   }).strict().refine(
     (o) => Object.keys(o).length > 0,

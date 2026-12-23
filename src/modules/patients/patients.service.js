@@ -62,13 +62,9 @@ exports.get = async (id) => {
   return { patient, visits: await repo.visitsOf(id), currentAdmission: (await repo.currentAdmission(id)) || null };
 };
 
-exports.update = async (id, data, user) =>
-  withTransaction(async (client) => {
-    if (!(await repo.findById(id, client))) {
-      throw new AppError(404, 'PATIENT_NOT_FOUND', 'Patient not found');
-    }
-
-    const { doctorId, ...patientData } = data;
+exports.update = async (id, data, user) => {
+  return withTransaction(async (client) => {
+    const { doctorId, complaint, ...patientData } = data;
 
     let patient;
 
@@ -76,24 +72,26 @@ exports.update = async (id, data, user) =>
       patient = await repo.update(id, patientData, client);
     }
 
-    if (doctorId !== undefined) {
-      if (!(await repo.isActiveDoctor(doctorId, client))) {
-        throw new AppError(400, 'INVALID_DOCTOR', 'Doctor not found');
-      }
-
-      await repo.updatePatientDoctor(id, doctorId, client);
+    if (doctorId !== undefined || complaint !== undefined) {
+      // Update only the latest visit
+     await client.query(
+  `UPDATE visits
+   SET doctor_id = COALESCE($1, doctor_id),
+       complaint = COALESCE($2, complaint)
+   WHERE id = (
+     SELECT id
+     FROM visits
+     WHERE patient_id = $3
+     ORDER BY id DESC
+     LIMIT 1
+   )`,
+  [doctorId ?? null, complaint ?? null, id]
+);
     }
-
-    await audit(
-      client,
-      user,
-      `UPDATE_PATIENT ${Object.keys(data).join(',')}`,
-      'patients',
-      id
-    );
 
     return patient || await repo.findById(id, client);
   });
+};
 
 exports.history = async (id, user) => {
   const patient = await repo.findById(id);
