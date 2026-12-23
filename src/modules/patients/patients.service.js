@@ -64,10 +64,35 @@ exports.get = async (id) => {
 
 exports.update = async (id, data, user) =>
   withTransaction(async (client) => {
-    if (!(await repo.findById(id, client))) throw new AppError(404, 'PATIENT_NOT_FOUND', 'Patient not found');
-    const patient = await repo.update(id, data, client);
-    await audit(client, user, `UPDATE_PATIENT ${Object.keys(data).join(',')}`, 'patients', id);
-    return patient;
+    if (!(await repo.findById(id, client))) {
+      throw new AppError(404, 'PATIENT_NOT_FOUND', 'Patient not found');
+    }
+
+    const { doctorId, ...patientData } = data;
+
+    let patient;
+
+    if (Object.keys(patientData).length > 0) {
+      patient = await repo.update(id, patientData, client);
+    }
+
+    if (doctorId !== undefined) {
+      if (!(await repo.isActiveDoctor(doctorId, client))) {
+        throw new AppError(400, 'INVALID_DOCTOR', 'Doctor not found');
+      }
+
+      await repo.updatePatientDoctor(id, doctorId, client);
+    }
+
+    await audit(
+      client,
+      user,
+      `UPDATE_PATIENT ${Object.keys(data).join(',')}`,
+      'patients',
+      id
+    );
+
+    return patient || await repo.findById(id, client);
   });
 
 exports.history = async (id, user) => {

@@ -16,14 +16,41 @@ exports.insertPatient = async (p, userId, client) =>
      p.idProof ?? null, p.abhaNumber ?? null, p.generalConsent, p.dpdpConsent, p.rightsExplained, userId ,p.emergency_name ?? null])).rows[0];
  
 exports.update = async (id, data, client) => {
-  const q = buildUpdate('patients', id, data, {
-    name: 'name', age: 'age', gender: 'gender', phone: 'phone', address: 'address', emergencyContact: 'emergency_contact',emergency_name: 'emergency_Name',
-    allergies: 'allergies', idProof: 'id_proof', abhaNumber: 'abha_number', generalConsent: 'general_consent',
-    rightsExplained: 'rights_explained',
-  }, 'updated_at = now()');
+  const q = buildUpdate(
+    'patients',
+    id,
+    data,
+    {
+      name: 'name',
+      age: 'age',
+      gender: 'gender',
+      phone: 'phone',
+      address: 'address',
+      emergencyContact: 'emergency_contact',
+      emergency_name: 'emergency_name',
+      allergies: 'allergies',
+      idProof: 'id_proof',
+      abhaNumber: 'abha_number',
+      generalConsent: 'general_consent',
+      healthDataConsent: 'dpdp_consent',
+      rightsExplained: 'rights_explained',
+    },
+    'updated_at = now()'
+  );
+
   return (await exec(client)(q.text, q.values)).rows[0];
 };
-
+exports.updatePatientDoctor = async (patientId, doctorId, client) => {
+  return (
+    await exec(client)(
+      `UPDATE visits
+       SET doctor_id = $2
+       WHERE patient_id = $1
+       RETURNING *`,
+      [patientId, doctorId]
+    )
+  ).rows;
+};
 // atomic daily token: two receptionists can never get the same number
 exports.nextToken = async (client) =>
   (await exec(client)(
@@ -65,7 +92,7 @@ exports.list = async ({ q, today, limit, offset }) => {
   const args = [q ? `%${q}%` : null, today === 'true'];
   const rows = (await exec()(
     `SELECT p.*, lv.visit_type, lv.status AS visit_status, lv.token_no, lv.fee_amount, lv.visit_date AS last_visit_date,
-            lv.complaint, d.full_name AS doctor,
+            lv.complaint, lv.doctor_id AS doctor_id,d.full_name AS doctor,
             (SELECT count(*)::int FROM visits WHERE patient_id = p.id) AS visits_count,
             (SELECT u.full_name FROM users u WHERE u.id = p.created_by) AS registered_by,  (SELECT u.role
          FROM users u
@@ -98,7 +125,6 @@ exports.listVisits = async ({ date, status, type, doctorId, limit, offset }) => 
   const total = (await exec()(`SELECT count(*)::int AS n FROM visits v WHERE ${where}`, args)).rows[0].n;
   return { rows, total };
 };
-
 // ---- full history (one patient) ----
 exports.history = async (id) => {
   const q = async (sql) => (await exec()(sql, [id])).rows;

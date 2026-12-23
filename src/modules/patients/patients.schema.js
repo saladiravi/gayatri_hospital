@@ -30,20 +30,31 @@ const listPatients = z.object({
 
 const updatePatient = z.object({
   params: z.object({ id }),
+
   body: z.object({
     name: z.string().trim().min(2).max(100).optional(),
     age: z.number().int().min(0).max(130).optional(),
     gender: gender.optional(),
     phone: phone.optional(),
     address: text(300).optional(),
-    emergency_name:text(100).optional(),
+
+    emergency_name: text(100).optional(),
     emergencyContact: text(100).optional(),
+
     allergies: text(200).optional(),
     idProof: text(100).optional(),
     abhaNumber: text(30).optional(),
+
     generalConsent: z.boolean().optional(),
+    dpdpConsent: z.boolean().optional(),
     rightsExplained: z.boolean().optional(),
-  }).strict().refine((o) => Object.keys(o).length > 0, 'send at least one field'),
+
+    doctorId: id.optional(),
+
+  }).strict().refine(
+    (o) => Object.keys(o).length > 0,
+    'send at least one field'
+  ),
 });
 
 const addVisit = z.object({
