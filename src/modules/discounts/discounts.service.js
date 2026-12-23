@@ -34,7 +34,7 @@ async function target(type, id, client, ipdBase) {
 exports.request = async (input, user) => {
   const ipdBase =
     input.targetType === "IPD_BILL"
-      ? (await billing.getBill(input.targetId)).subtotal
+      ? (await billing.getBill(input.visitId)).subtotal
       : null;
   return withTransaction(async (c) => {
     if (!(await repo.isActiveDoctor(input.allowedByDoctorId, c)))
@@ -43,14 +43,14 @@ exports.request = async (input, user) => {
         "INVALID_DOCTOR",
         "The doctor who allowed the discount was not found",
       );
-    const t = await target(input.targetType, input.targetId, c, ipdBase);
+    const t = await target(input.targetType, input.visitId, c, ipdBase);
     if (!(t.base > 0))
       throw new AppError(
         400,
         "NOTHING_TO_DISCOUNT",
         "The amount before discount is zero",
       );
-    if (await repo.openForTarget(input.targetType, input.targetId, c))
+    if (await repo.openForTarget(input.targetType, input.visitId, c))
       throw new AppError(
         409,
         "DISCOUNT_EXISTS",

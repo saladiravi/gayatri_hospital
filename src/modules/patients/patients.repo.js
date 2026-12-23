@@ -91,7 +91,7 @@ const LIST_WHERE = `($1::text IS NULL OR p.name ILIKE $1 OR p.uhid ILIKE $1 OR p
 exports.list = async ({ q, today, limit, offset }) => {
   const args = [q ? `%${q}%` : null, today === 'true'];
   const rows = (await exec()(
-    `SELECT p.*, lv.visit_type, lv.status AS visit_status, lv.token_no, lv.fee_amount, lv.visit_date AS last_visit_date,
+    `SELECT p.*, lv.id AS visit_id,lv.visit_type, lv.status AS visit_status, lv.token_no, lv.fee_amount, lv.visit_date AS last_visit_date,
             lv.complaint, lv.doctor_id AS doctor_id,d.full_name AS doctor,
             (SELECT count(*)::int FROM visits WHERE patient_id = p.id) AS visits_count,
             (SELECT u.full_name FROM users u WHERE u.id = p.created_by) AS registered_by,  (SELECT u.role

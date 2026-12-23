@@ -506,7 +506,7 @@ CREATE TABLE discounts (
   id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
   patient_id BIGINT NOT NULL REFERENCES patients(id),
   target_type TEXT NOT NULL CHECK (target_type IN ('OPD_FEE','THERAPY','IPD_BILL')),
-  target_id BIGINT NOT NULL,
+  visit_id BIGINT NOT NULL,
   label TEXT,
   base_amount NUMERIC(12,2) NOT NULL CHECK (base_amount > 0),
   percent NUMERIC(5,2) CHECK (percent BETWEEN 0 AND 100),
@@ -522,7 +522,7 @@ CREATE TABLE discounts (
   CHECK (amount <= base_amount)
 );
 CREATE INDEX idx_discount_status ON discounts(status);
-CREATE INDEX idx_discount_target ON discounts(target_type, target_id);
+CREATE INDEX idx_discount_target ON discounts(target_type, visit_id);
 CREATE INDEX idx_discounts_patient_id ON discounts(patient_id);
 CREATE INDEX idx_discounts_allowed_by_doctor_id ON discounts(allowed_by_doctor_id);
 

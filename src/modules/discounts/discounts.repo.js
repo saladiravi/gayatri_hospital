@@ -12,12 +12,26 @@ exports.admission=async(id,client)=>
 (await exec(client)(
     `SELECT s.patient_id,status FROM admissions WHERE id=$1`,[id])).rows[0];
 
-exports.insert=async(d,userId,client)=>
-(await exec(client)(
-    `INSERT INTO discounts (patient_id,target_type,target_id,label,label,base_amount,percent,amount,allowed_by_doctor_id,request_note,request_by)
-    VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) RETURNING *`,
-    [d.patientId,d.targetType,d.targetId,d.label,d.base,d.percent ?? null,d.amount,d.allowedBy,d.note ?? null,userId])).rows[0];
-
+exports.insert = async (d, userId, client) =>
+  (await exec(client)(
+    `INSERT INTO discounts
+    (patient_id, target_type, visit_id, label, base_amount, percent,
+     amount, allowed_by_doctor_id, request_note, requested_by)
+    VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)
+    RETURNING *`,
+    [
+      d.patientId,
+      d.targetType,
+      d.visitId,
+      d.label,
+      d.base,
+      d.percent ?? null,
+      d.amount,
+      d.allowedBy,
+      d.note ?? null,
+      userId
+    ]
+  )).rows[0];
 
 exports.list=async({status,limit,offset})=>{
     const rows=(await exec()(
@@ -34,3 +48,21 @@ exports.list=async({status,limit,offset})=>{
 
     exports.decide=async(id,status,note,userId,client)=>
     (await exec(client)('UPDATE discounts SET status=$2,decision_note=$3,decided_by=$4,decided_at=now() WHERE id=$1 RETURNING *',[id,status,note ?? null,userId])).rows[0];
+
+
+    exports.isActiveDoctor = async (doctorId, client) =>
+  (await exec(client)("SELECT 1 FROM users WHERE id = $1 AND role IN ('DOCTOR','ADMIN') AND is_active", [doctorId])).rowCount > 0;
+
+
+    exports.openForTarget = async (targetType, visitId, client) =>
+  (
+    await exec(client)(
+      `SELECT id
+       FROM discounts
+       WHERE target_type = $1
+         AND visit_id = $2
+         AND status IN ('PENDING', 'APPROVED')
+       LIMIT 1`,
+      [targetType, visitId]
+    )
+  ).rowCount > 0;

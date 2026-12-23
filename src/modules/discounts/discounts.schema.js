@@ -2,7 +2,7 @@ const {z,id,text,paging,idParam}=require('../../utils/zodx');
 
 const request=z.object({
     body:z.object({
-        targetType:z.enum(['OPD_FEE','THERAPY','IPD_BILL']),targetId:id,
+        targetType:z.enum(['OPD_FEE','THERAPY','IPD_BILL']),visitId:id,
         percent:z.number().gt(0).max(100).optional(),amount:z.number().positive().max(100000000).optional(),
         allowedByDoctorId:id,note:text(300).optional(),
      }).strict().refine((b)=>b.percent !==undefined || b.amount !==undefined,'send percent or amount'),

@@ -4,9 +4,9 @@ const router = require('express').Router();
 
 router.use('/auth', require('./modules/auth/auth.routes'));
 [
-  'users','patients', 'appointments','nursing','consultation','rooms','lab','panchakarma',
+  'users','patients', 'appointments','nursing','consultation','rooms','lab','panchakarma','discounts',
 //    'appointments', 'rooms', 'food', 'nursing', 'consultation', 'pharmacy', 'panchakarma',
-//   'lab', 'inpatient', 'insurance', 'documents', 'billing', 'discounts', 'reports', 'dashboard', 'quality',
+//   'lab', 'inpatient', 'insurance', 'documents', 'billing',  'reports', 'dashboard', 'quality',
 //   'audit', 'doctor-reports',
 ].forEach((m) => router.use('/', require(`./modules/${m}/${m.replace('-', '')}.routes`)));
 
