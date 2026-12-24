@@ -102,14 +102,25 @@ exports.list = async (q) => {
   return list(rows, total, p);
 };
 
-const decideAS=(status,label)=>(id,{note},user)=>withTransaction(async(c)=>{
-    const d=await repo.lock(id,c);
-    if(!d) throw new AppError(404,'DISCOUNT_NOT_FOUND','Discount not found');
-    if(d.status !== 'PENDING') throw new AppError(409,'ALREADY_DECIDED',`Discount is already ${d.status.toLowerCase()}`);
-    const row=await repo.decide(id,status,note,user.id,c);
-    await audit(c,user,label,'discounts',id);
-    return row;
-})
+const decideAS = (status, label) => (id, { note }, user) =>
+    withTransaction(async (c) => {
+        const d = await repo.lock(id, c);
+
+        if (!d)
+            throw new AppError(404, 'DISCOUNT_NOT_FOUND', 'Discount not found');
+
+        if (d.status !== 'PENDING')
+            throw new AppError(409, 'ALREADY_DECIDED',
+                `Discount is already ${d.status.toLowerCase()}`);
+
+        const row = await repo.decide(id, status, note, user.id, c);
+
+        await audit(c, user, label, 'discounts', id);
+
+        return row;
+    });
+
+ 
 
 exports.approve=decideAS('APPROVED','DISCOUNT_APPROVED');
 exports.reject=decideAS('REJECTED','DISCOUNT_REJECTED');

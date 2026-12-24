@@ -129,11 +129,11 @@ CREATE INDEX idx_appointment_reminders_appointment_id ON appointment_reminders(a
 CREATE TABLE rooms (
   id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
   room_no INT NOT NULL UNIQUE,
-  room_type TEXT NOT NULL CHECK (room_type IN ('General','Deluxe','Suite')),
+  room_type TEXT NOT NULL CHECK (room_type IN ('General Ward','Semi Private Room','Private Room','ICU')),
   daily_charge NUMERIC(12,2) NOT NULL CHECK (daily_charge >= 0),
   is_active BOOLEAN NOT NULL DEFAULT true
 );
-
+  
 CREATE TABLE admissions (
   id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
   patient_id BIGINT NOT NULL REFERENCES patients(id),
