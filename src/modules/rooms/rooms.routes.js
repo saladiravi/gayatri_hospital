@@ -12,5 +12,5 @@ router.post('/admissions', staff, validate(s.admit), c.admit);
 router.get('/admissions', staff, validate(s.listAdmissions), c.listAdmissions);
 router.get('/admissions/:id', staff, validate(s.idParam), c.getAdmission);
 router.post('/visits/:id/convert-to-ipd', staff, validate(s.convert), c.convertToIpd);
-
+router.post('/rooms', staff, c.createRoom);
 module.exports = router;

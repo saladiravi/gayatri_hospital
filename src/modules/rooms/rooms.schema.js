@@ -20,4 +20,11 @@ const listAdmissions = z.object({
   query: z.object({ status: z.enum(['ADMITTED', 'DISCHARGED']).optional(), q: text(50).optional(), ...paging }),
 });
 
+// const createRoom = z.object({
+//     room_no: z.number().int().positive(),
+//     room_type: z.string().min(1),
+//     daily_charge: z.number().positive(),
+//     is_active: z.boolean().optional()
+// });
+
 module.exports = { admit, convert, listAdmissions, idParam };

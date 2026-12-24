@@ -74,4 +74,13 @@ exports.getAdmission = async (id) => {
   return a;
 };
 
+exports.createRoom = async (data, user) => {
+    return withTransaction(async (c) => {
+        const room = await repo.createRoom(data, c);
+
+        await audit(c, user, 'ROOM_CREATED', 'rooms', room.id);
+
+        return room;
+    });
+};
  

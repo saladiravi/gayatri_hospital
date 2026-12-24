@@ -53,3 +53,19 @@ exports.listAdmissions = async ({ status, q, limit, offset }) => {
     `SELECT count(*)::int AS n FROM admissions a JOIN patients p ON p.id = a.patient_id WHERE ${where}`, args)).rows[0].n;
   return { rows, total };
 };
+
+
+exports.createRoom = async (data, client) => {
+    return (await exec(client)(
+        `INSERT INTO rooms
+        (room_no, room_type, daily_charge, is_active)
+        VALUES ($1, $2, $3, $4)
+        RETURNING *`,
+        [
+            data.room_no,
+            data.room_type,
+            data.daily_charge,
+            data.is_active ?? true
+        ]
+    )).rows[0];
+};
