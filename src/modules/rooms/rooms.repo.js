@@ -30,8 +30,8 @@ exports.insertIpdVisit = async (v, userId, client) =>
      VALUES ($1,'IPD',$2,$3,'ADMITTED',0,$4,$5) RETURNING *`,
     [v.patientId, v.reason ?? null, v.doctorId ?? null, v.fromVisitId, userId])).rows[0];
 
-exports.isActiveDoctor = async (id, client) =>
-  (await exec(client)("SELECT 1 FROM users WHERE id = $1 AND role = 'DOCTOR' AND is_active", [id])).rowCount > 0;
+exports.isActiveDoctor = async (doctorId, client) =>
+  (await exec(client)("SELECT 1 FROM users WHERE id = $1 AND role IN ('DOCTOR','ADMIN') AND is_active", [doctorId])).rowCount > 0;
 
 exports.insertAdmission = async (a, userId, client) =>
   (await exec(client)(
