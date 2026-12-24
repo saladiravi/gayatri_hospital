@@ -46,9 +46,17 @@ exports.list=async({status,limit,offset})=>{
 
     exports.lock=async(id,client)=>(await exec(client)('SELECT * FROM discounts WHERE id=$1 FOR UPDATE',[id])).rows[0];
 
-    exports.decide=async(id,status,note,userId,client)=>
-    (await exec(client)('UPDATE discounts SET status=$2,decision_note=$3,decided_by=$4,decided_at=now() WHERE id=$1 RETURNING *',[id,status,note ?? null,userId])).rows[0];
-
+  exports.decide = async (id, status, note, userId, client) =>
+    (await exec(client)(
+        `UPDATE discounts
+         SET status=$2,
+             decision_note=$3,
+             decided_by=$4,
+             decided_at=now()
+         WHERE id=$1
+         RETURNING *`,
+        [id, status, note ?? null, userId]
+    )).rows[0];
 
     exports.isActiveDoctor = async (doctorId, client) =>
   (await exec(client)("SELECT 1 FROM users WHERE id = $1 AND role IN ('DOCTOR','ADMIN') AND is_active", [doctorId])).rowCount > 0;

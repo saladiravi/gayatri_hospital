@@ -102,7 +102,7 @@ exports.list = async (q) => {
   return list(rows, total, p);
 };
 
-const decideAS = (status, label) => (id, { note }, user) =>
+const decideAS = (status, label) => (id, user) =>
     withTransaction(async (c) => {
         const d = await repo.lock(id, c);
 
@@ -113,15 +113,14 @@ const decideAS = (status, label) => (id, { note }, user) =>
             throw new AppError(409, 'ALREADY_DECIDED',
                 `Discount is already ${d.status.toLowerCase()}`);
 
-        const row = await repo.decide(id, status, note, user.id, c);
+        const row = await repo.decide(id, status, null, user.id, c);
 
         await audit(c, user, label, 'discounts', id);
 
         return row;
     });
 
- 
-
+  
 exports.approve=decideAS('APPROVED','DISCOUNT_APPROVED');
 exports.reject=decideAS('REJECTED','DISCOUNT_REJECTED');
  

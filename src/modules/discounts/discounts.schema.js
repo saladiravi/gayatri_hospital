@@ -10,6 +10,8 @@ const request=z.object({
 });
 const list=z.object({query:z.object({status:z.enum(['PENDING','APPROVED','REJECTED']).optional(),...paging})});
 
-const decide=z.object({params:z.object({id}),body:z.object({note:text(300).optional()}).strict()});
-
+const decide = z.object({
+    params: z.object({ id }),
+    body: z.object({}).optional()
+});
 module.exports={request, list, decide, idParam};
