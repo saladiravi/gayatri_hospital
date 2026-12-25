@@ -12,10 +12,11 @@ const request=z.object({
 
 const list = z.object({
     query: z.object({
-        status: z.preprocess(
-            val => typeof val === 'string' ? val.toUpperCase() : val,
-            z.enum(['PENDING', 'APPROVED', 'REJECTED']).optional()
-        ),
+        status: z.string()
+            .trim()
+            .toUpperCase()
+            .pipe(z.enum(['PENDING', 'APPROVED', 'REJECTED']))
+            .optional(),
         ...paging
     })
 });
