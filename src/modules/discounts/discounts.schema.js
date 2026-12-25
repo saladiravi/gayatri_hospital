@@ -8,8 +8,17 @@ const request=z.object({
      }).strict().refine((b)=>b.percent !==undefined || b.amount !==undefined,'send percent or amount'),
 
 });
-const list=z.object({query:z.object({status:z.enum(['PENDING','APPROVED','REJECTED']).optional(),...paging})});
+// const list=z.object({query:z.object({status:z.enum(['PENDING','APPROVED','REJECTED']).optional(),...paging})});
 
+const list = z.object({
+    query: z.object({
+        status: z.preprocess(
+            val => typeof val === 'string' ? val.toUpperCase() : val,
+            z.enum(['PENDING', 'APPROVED', 'REJECTED']).optional()
+        ),
+        ...paging
+    })
+});
 const decide = z.object({
     params: z.object({ id }),
     body: z.object({}).optional()
