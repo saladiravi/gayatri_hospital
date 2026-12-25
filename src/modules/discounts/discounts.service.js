@@ -97,9 +97,14 @@ exports.request = async (input, user) => {
 };
 
 exports.list = async (q) => {
-  const p = page(q);
-  const { rows, total } = await repo.list({ ...q, ...p });
-  return list(rows, total, p);
+    const p = page(q);
+
+    const { rows, total } = await repo.list({
+        ...q,
+        ...p
+    });
+
+    return list(rows, total, p);
 };
 
 const decideAS = (status, label) => (id, user) =>

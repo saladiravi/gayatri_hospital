@@ -33,16 +33,57 @@ exports.insert = async (d, userId, client) =>
     ]
   )).rows[0];
 
-exports.list=async({status,limit,offset})=>{
-    const rows=(await exec()(
-        `SELECT d.*,p.uhid,p.name AS patient,a.full_name AS allowed_by,r.full_name AS entered_by,r.role AS entered_role,x.full_name AS decided_by_name
-        FROM discounts d JOIN patients p ON p.id=d.patient_id JOIN users a ON a.id=d.allowed_by_doctor_id JOIN users r ON r.id=d.requested_by LEFT JOIN users x ON x.id=decided_by
-        WHERE ($1::text IS NULL OR d.status=$1) ORDER BY d.id DESC LIMIT $2 OFFSET $3`,[status || null ,limit,offset])).rows;
+// exports.list=async({status,limit,offset})=>{
+//     const rows=(await exec()(
+//         `SELECT d.*,p.uhid,p.name AS patient,a.full_name AS allowed_by,r.full_name AS entered_by,r.role AS entered_role,x.full_name AS decided_by_name
+//         FROM discounts d JOIN patients p ON p.id=d.patient_id JOIN users a ON a.id=d.allowed_by_doctor_id JOIN users r ON r.id=d.requested_by LEFT JOIN users x ON x.id=decided_by
+//         WHERE ($1::text IS NULL OR d.status=$1) ORDER BY d.id DESC LIMIT $2 OFFSET $3`,[status || null ,limit,offset])).rows;
     
-    const total = (await exec()('SELECT count(*)::int AS n FROM discounts WHERE ($1::text IS NULL OR status = $1)', [status || null])).rows[0].n;
-    return {rows,total};
+//     const total = (await exec()('SELECT count(*)::int AS n FROM discounts WHERE ($1::text IS NULL OR status = $1)', [status || null])).rows[0].n;
+//     return {rows,total};
     
-    }
+//     }
+
+exports.list = async ({ q, status, limit, offset }) => {
+    const args = [
+        q ? `%${q}%` : null,
+        status || null
+    ];
+
+    const rows = (await exec()(
+        `SELECT
+            d.*,
+            p.uhid,
+            p.name AS patient,
+            a.full_name AS allowed_by,
+            r.full_name AS entered_by,
+            r.role AS entered_role,
+            x.full_name AS decided_by_name
+        FROM discounts d
+        JOIN patients p ON p.id = d.patient_id
+        JOIN users a ON a.id = d.allowed_by_doctor_id
+        JOIN users r ON r.id = d.requested_by
+        LEFT JOIN users x ON x.id = d.decided_by
+        WHERE
+            ($1::text IS NULL OR p.name ILIKE $1 OR p.uhid ILIKE $1)
+            AND ($2::text IS NULL OR d.status = $2)
+        ORDER BY d.id DESC
+        LIMIT $3 OFFSET $4`,
+        [...args, limit, offset]
+    )).rows;
+
+    const total = (await exec()(
+        `SELECT count(*)::int AS n
+         FROM discounts d
+         JOIN patients p ON p.id = d.patient_id
+         WHERE
+            ($1::text IS NULL OR p.name ILIKE $1 OR p.uhid ILIKE $1)
+            AND ($2::text IS NULL OR d.status = $2)`,
+        args
+    )).rows[0].n;
+
+    return { rows, total };
+};
 
     exports.lock=async(id,client)=>(await exec(client)('SELECT * FROM discounts WHERE id=$1 FOR UPDATE',[id])).rows[0];
 
