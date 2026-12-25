@@ -1,12 +1,12 @@
 // Appointment rules:
 //  - time slots 09:00 - 17:30 in 30-minute steps; date not in the past
-//  - one confirmed appointment per doctor per slot
-//  - only CONFIRMED appointments can be edited, completed or cancelled
-//  - a reminder is queued when an appointment is booked
+//  - a new booking is PENDING until it is approved (CONFIRMED) or rejected (REJECTED)
+//  - one pending or confirmed appointment per doctor per slot
+//  - only PENDING or CONFIRMED appointments can be edited or cancelled
+//  - a reminder is queued when an appointment is approved
 const config = require('../../config');
 const AppError = require('../../utils/appError');
 const audit = require('../../utils/audit');
-const { page, list } = require('../../utils/paginate');
 const { withTransaction } = require('../../db/pool');
 const repo = require('./appointments.repo');
 
@@ -30,7 +30,6 @@ exports.createInTx = async (client, input, user) => {
     throw new AppError(409, 'SLOT_TAKEN', 'This doctor already has an appointment at that time');
   }
   const appt = await repo.insert(input, user.id, client);
-  await repo.queueReminder(appt, client);
   await audit(client, user, 'BOOK_APPOINTMENT', 'appointments', appt.id);
   return appt;
 };
@@ -46,23 +45,20 @@ exports.firstFreeSlot = async (client, doctorId, date) => {
 
 exports.create = (input, user) => withTransaction((c) => exports.createInTx(c, input, user));
 
-exports.list = async (q) => {
-  const p = page(q);
-  const { rows, total } = await repo.list({ ...q, ...p });
-  return list(rows, total, p);
-};
- 
+exports.list = (q) => repo.list(q);
 
-async function loadConfirmed(client, id) {
+async function loadInStatus(client, id, allowed) {
   const a = await repo.find(id, client);
   if (!a) throw new AppError(404, 'APPOINTMENT_NOT_FOUND', 'Appointment not found');
-  if (a.status !== 'CONFIRMED') throw new AppError(409, 'NOT_CONFIRMED', `Appointment is already ${a.status.toLowerCase()}`);
+  if (!allowed.includes(a.status)) throw new AppError(409, 'INVALID_STATUS', `Appointment is already ${a.status.toLowerCase()}`);
   return a;
 }
 
+const OPEN = ['PENDING', 'CONFIRMED'];
+
 exports.update = (id, data, user) =>
   withTransaction(async (c) => {
-    const a = await loadConfirmed(c, id);
+    const a = await loadInStatus(c, id, OPEN);
     const next = { doctorId: data.doctorId ?? a.doctor_id, date: data.apptDate ?? a.appt_date, time: data.apptTime ?? a.appt_time };
     if (data.apptDate || data.apptTime) checkSlot(next.date, next.time.slice(0, 5));
     if (data.doctorId && !(await repo.isActiveDoctor(data.doctorId, c))) throw new AppError(400, 'INVALID_DOCTOR', 'Doctor does not exist or is inactive');
@@ -72,19 +68,15 @@ exports.update = (id, data, user) =>
     return updated;
   });
 
-const finish = (status, label) => (id, user) =>
+const changeStatus = (from, status, label) => (id, user) =>
   withTransaction(async (c) => {
-    await loadConfirmed(c, id);
+    await loadInStatus(c, id, from);
     const a = await repo.setStatus(id, status, c);
+    if (status === 'CONFIRMED') await repo.queueReminder(a, c);
     await audit(c, user, label, 'appointments', id);
     return a;
   });
 
-exports.complete = finish('COMPLETED', 'COMPLETE_APPOINTMENT');
-exports.cancel = finish('CANCELLED', 'CANCEL_APPOINTMENT');
-
-
-
-exports.add=finish('COMPLETED','COMPLETE_APPOINTMENT');
-
- 
+exports.approve = changeStatus(['PENDING'], 'CONFIRMED', 'APPROVE_APPOINTMENT');
+exports.reject = changeStatus(['PENDING'], 'REJECTED', 'REJECT_APPOINTMENT');
+exports.cancel = changeStatus(OPEN, 'CANCELLED', 'CANCEL_APPOINTMENT');
