@@ -10,7 +10,7 @@ const access = {
   appointments: of('ARM'),
   rooms: of('ARM'),
   admit: of('ADRM'),
-  food: of('ARM'),
+  foodcoupons: of('ARM'),
   nursingWrite: of('ANRM'),
   nursingRead: of('ADNRM'),
   consultation: of('ADRM'),
@@ -38,7 +38,7 @@ const access = {
 // Display matrix for GET /access/roles (same as SRS table)
 const matrix = [
   ['Dashboard', 'ADNPRM'], ['Patients', 'ADRM'], ['Appointments', 'ARM'], ['IPD Rooms', 'ARM'],
-  ['Food Coupons', 'ARM'], ['Nursing Station', 'ANRM'], ['Consultation', 'ADRM'], ['Panchakarma', 'ADRM'],
+  ['foodcoupons Coupons', 'ARM'], ['Nursing Station', 'ANRM'], ['Consultation', 'ADRM'], ['Panchakarma', 'ADRM'],
   ['Lab Tests', 'ADRM'], ['Pharmacy', 'APRM'], ['Doctor Reports', 'ADPRM'], ['Inpatient Care', 'ADRM'],
   ['Insurance', 'ARM'], ['Documents', 'ARM'], ['Billing & Discharge', 'ARUM'], ['Reports', 'ADRUM'],
   ['Quality & Safety', 'ADNPRM'], ['Discounts', 'ADRM'], ['Activity Log', 'ADNPRUM'], ['Access Control', 'AM'],

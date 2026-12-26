@@ -4,7 +4,7 @@ const router = require('express').Router();
 
 router.use('/auth', require('./modules/auth/auth.routes'));
 [
-  'users','patients', 'appointments','nursing','consultation','rooms','lab','panchakarma','discounts',
+  'users','patients', 'appointments','nursing','consultation','rooms','lab','panchakarma','discounts','foodcoupons',
 //    'appointments', 'rooms', 'food', 'nursing', 'consultation', 'pharmacy', 'panchakarma',
 //   'lab', 'inpatient', 'insurance', 'documents', 'billing',  'reports', 'dashboard', 'quality',
 //   'audit', 'doctor-reports',

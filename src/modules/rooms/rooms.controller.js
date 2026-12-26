@@ -7,5 +7,5 @@ exports.convertToIpd = handler((req) => service.convertToIpd(req.params.id, req.
 exports.listAdmissions = handler((req) => service.listAdmissions(req.query));
 exports.getAdmission = handler((req) => service.getAdmission(req.params.id));
 exports.createRoom = handler((req) =>
-    service.createRoom(req.body, req.user)
+    service.createRoom(req.body, req.user),201
 );
