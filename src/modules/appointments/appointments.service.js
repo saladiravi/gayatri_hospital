@@ -1,7 +1,7 @@
 // Appointment rules:
-//  - time slots 09:00 - 17:30 in 30-minute steps; date not in the past
+//  - any time of day; date not in the past
 //  - a new booking is PENDING until it is approved (CONFIRMED) or rejected (REJECTED)
-//  - one pending or confirmed appointment per doctor per slot
+//  - one pending or confirmed appointment per doctor at the same date and time
 //  - only PENDING or CONFIRMED appointments can be edited or cancelled
 //  - a reminder is queued when an appointment is approved
 const config = require('../../config');
@@ -13,17 +13,13 @@ const repo = require('./appointments.repo');
 const toMin = (t) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5));
 const today = () => new Date().toISOString().slice(0, 10);
 
-function checkSlot(date, time) {
-  const m = toMin(time);
-  if (m < toMin(config.hours.open) || m > toMin(config.hours.close) || m % config.hours.slotMinutes !== 0) {
-    throw new AppError(400, 'INVALID_SLOT', `Time must be between ${config.hours.open} and ${config.hours.close} in ${config.hours.slotMinutes}-minute steps`);
-  }
+function checkSlot(date) {
   if (date < today()) throw new AppError(400, 'DATE_IN_PAST', 'Appointment date cannot be in the past');
 }
 
 // shared with the consultation module (follow-up). Runs inside the caller's transaction.
 exports.createInTx = async (client, input, user) => {
-  checkSlot(input.apptDate, input.apptTime);
+  checkSlot(input.apptDate);
   if (!(await repo.patientExists(input.patientId, client))) throw new AppError(404, 'PATIENT_NOT_FOUND', 'Patient not found');
   if (!(await repo.isActiveDoctor(input.doctorId, client))) throw new AppError(400, 'INVALID_DOCTOR', 'Doctor does not exist or is inactive');
   if (await repo.slotTaken(input.doctorId, input.apptDate, input.apptTime, null, client)) {
@@ -60,7 +56,7 @@ exports.update = (id, data, user) =>
   withTransaction(async (c) => {
     const a = await loadInStatus(c, id, OPEN);
     const next = { doctorId: data.doctorId ?? a.doctor_id, date: data.apptDate ?? a.appt_date, time: data.apptTime ?? a.appt_time };
-    if (data.apptDate || data.apptTime) checkSlot(next.date, next.time.slice(0, 5));
+    if (data.apptDate || data.apptTime) checkSlot(next.date);
     if (data.doctorId && !(await repo.isActiveDoctor(data.doctorId, c))) throw new AppError(400, 'INVALID_DOCTOR', 'Doctor does not exist or is inactive');
     if (await repo.slotTaken(next.doctorId, next.date, next.time.slice(0, 5), id, c)) throw new AppError(409, 'SLOT_TAKEN', 'This doctor already has an appointment at that time');
     const updated = await repo.update(id, data, c);
