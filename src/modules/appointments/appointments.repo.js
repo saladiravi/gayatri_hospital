@@ -36,18 +36,34 @@ exports.update = async (id, data, client) => {
 exports.setStatus = async (id, status, client) =>
   (await exec(client)('UPDATE appointments SET status = $2, updated_at = now() WHERE id = $1 RETURNING *', [id, status])).rows[0];
 
-exports.list = async ({ date, doctorId, patientId, status }) => {
+// exports.list = async ({ date, doctorId, patientId, status }) => {
+//   const where = `($1::date IS NULL OR a.appt_date = $1) AND ($2::bigint IS NULL OR a.doctor_id = $2)
+//      AND ($3::bigint IS NULL OR a.patient_id = $3) AND ($4::text IS NULL OR a.status = $4)`;
+//   const args = [date || null, doctorId || null, patientId || null, status || null];
+//   const rows = (await exec()(
+//     `SELECT a.*, p.uhid, p.name AS patient, p.phone, d.full_name AS doctor,u.role AS Booked_By_role, u.full_name AS booked_by
+//        FROM appointments a JOIN patients p ON p.id = a.patient_id JOIN users d ON d.id = a.doctor_id LEFT JOIN users u ON u.id = a.created_by
+//       WHERE ${where} ORDER BY a.appt_date, a.appt_time`, args)).rows;
+//   return rows;
+// };
+
+ exports.list = async ({ date, doctorId, patientId, status }) => {
   const where = `($1::date IS NULL OR a.appt_date = $1) AND ($2::bigint IS NULL OR a.doctor_id = $2)
      AND ($3::bigint IS NULL OR a.patient_id = $3) AND ($4::text IS NULL OR a.status = $4)`;
   const args = [date || null, doctorId || null, patientId || null, status || null];
   const rows = (await exec()(
-    `SELECT a.*, p.uhid, p.name AS patient, p.phone, d.full_name AS doctor,u.role AS Booked_By_role, u.full_name AS booked_by
-       FROM appointments a JOIN patients p ON p.id = a.patient_id JOIN users d ON d.id = a.doctor_id LEFT JOIN users u ON u.id = a.created_by
-      WHERE ${where} ORDER BY a.appt_date, a.appt_time`, args)).rows;
+    `SELECT a.*, to_char(a.appt_time, 'FMHH12:MI AM') AS appt_time_12h,
+            p.uhid, p.name AS patient, p.phone, d.full_name AS doctor,
+            u.full_name AS booked_by, u.role AS booked_by_role
+       FROM appointments a
+       JOIN patients p ON p.id = a.patient_id
+       JOIN users d ON d.id = a.doctor_id
+       LEFT JOIN users u ON u.id = a.created_by
+      WHERE ${where}
+      ORDER BY a.appt_date, a.appt_time`, args)).rows;
   return rows;
 };
 
-// first free 30-minute slot of the day for a doctor (used for follow-ups)
 exports.takenTimes = async (doctorId, date, client) =>
   (await exec(client)(
     `SELECT to_char(appt_time, 'HH24:MI') AS t FROM appointments WHERE doctor_id = $1 AND appt_date = $2 AND status IN ('PENDING','CONFIRMED')`,
