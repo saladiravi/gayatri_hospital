@@ -2,6 +2,7 @@ const AppError = require('../../utils/appError');
 const audit = require('../../utils/audit');
 const { withTransaction } = require('../../db/pool');
 const repo = require('./foodcoupons.repo');
+const { page, list: paginate } = require('../../utils/paginate');
 
 exports.admissions = () => repo.availableAdmissions();
 
@@ -13,10 +14,12 @@ exports.create = (input, user) =>
     await audit(c, user, 'ADD_FOOD_COUPON', 'food_coupons', id);
     return repo.findById(id, c);
   });
-
+  
 exports.list = async (q) => {
   await repo.fillDays();
-  return repo.list(q);
+  const p = page(q);
+  const { rows, total } = await repo.list({ ...q, ...p });
+  return paginate(rows, total, p);
 };
 
 exports.history = async (id) => {

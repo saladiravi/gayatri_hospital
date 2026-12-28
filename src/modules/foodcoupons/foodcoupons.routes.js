@@ -7,7 +7,7 @@ const c = require('./foodcoupons.controller');
 
 const staff = guard(access.foodcoupons); // add foodCoupons in config/roles
 
-router.get('/foodcoupons/admissions', staff, c.admissions);
+router.get('/foodcoupons/ipdlist', staff, c.admissions);
 router.get('/foodcoupons', staff, validate(s.list), c.list);
 router.post('/foodcoupons', staff, validate(s.create), c.create);
 router.get('/foodcoupons/:id/history', staff, validate(s.idParam), c.history);

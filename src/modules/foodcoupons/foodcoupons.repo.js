@@ -55,18 +55,20 @@ exports.fillDays = () =>
       CROSS JOIN LATERAL generate_series((l.coupon_date + 1)::timestamp, ${TODAY}::timestamp, interval '1 day') AS g(day)
      ON CONFLICT (admission_id, coupon_date) DO NOTHING`);
 
-exports.list = async ({ search, dietType, mealStatus }) =>
-  (await exec()(
-    `${SELECT}
+exports.list = async ({ search, dietType, mealStatus, limit, offset }) => {
+  const filtered = `${SELECT}
       WHERE f.coupon_date = ${TODAY} AND a.discharged_at IS NULL
         AND ($1::text IS NULL OR p.name ILIKE '%' || $1 || '%' OR f.code ILIKE '%' || $1 || '%' OR r.room_no::text ILIKE '%' || $1 || '%')
         AND ($2::text IS NULL OR f.diet_type = $2)
         AND ($3::text IS NULL
              OR ($3 = 'PENDING' AND num_nulls(f.breakfast_served_at, f.lunch_served_at, f.dinner_served_at) > 0)
-             OR ($3 = 'SERVED' AND num_nulls(f.breakfast_served_at, f.lunch_served_at, f.dinner_served_at) = 0))
-      ORDER BY f.code`,
-    [search || null, dietType || null, mealStatus || null])).rows;
+             OR ($3 = 'SERVED' AND num_nulls(f.breakfast_served_at, f.lunch_served_at, f.dinner_served_at) = 0))`;
+  const args = [search || null, dietType || null, mealStatus || null];
 
+  const rows = (await exec()(`${filtered} ORDER BY length(f.code), f.code LIMIT $4 OFFSET $5`, [...args, limit, offset])).rows;
+  const total = (await exec()(`SELECT count(*)::int AS n FROM (${filtered}) x`, args)).rows[0].n;
+  return { rows, total };
+};
 exports.findById = async (id, client) => (await exec(client)(`${SELECT} WHERE f.id = $1`, [id])).rows[0];
 
 // true only for today's coupon of a patient who is still admitted
