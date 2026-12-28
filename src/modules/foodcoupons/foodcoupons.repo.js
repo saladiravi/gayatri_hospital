@@ -10,11 +10,14 @@ const SELECT = `
          f.diet_type, f.diet_remarks,
          CASE WHEN f.breakfast_served_at IS NULL THEN 'PENDING' ELSE 'SERVED' END AS breakfast,
          CASE WHEN f.lunch_served_at IS NULL THEN 'PENDING' ELSE 'SERVED' END AS lunch,
-         CASE WHEN f.dinner_served_at IS NULL THEN 'PENDING' ELSE 'SERVED' END AS dinner
+         CASE WHEN f.dinner_served_at IS NULL THEN 'PENDING' ELSE 'SERVED' END AS dinner,
+         u.full_name AS added_by, u.role AS added_by_role,
+         (SELECT min(x.created_at) FROM food_coupons x WHERE x.admission_id = f.admission_id) AS added_at
     FROM food_coupons f
     JOIN admissions a ON a.id = f.admission_id
     JOIN patients p ON p.id = a.patient_id
-    LEFT JOIN rooms r ON r.id = a.room_id`;
+    LEFT JOIN rooms r ON r.id = a.room_id
+    LEFT JOIN users u ON u.id = f.created_by`;
 
 // admitted patients who have no coupon yet (for the dropdown)
 exports.availableAdmissions = async () =>
