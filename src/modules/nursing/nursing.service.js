@@ -27,7 +27,8 @@ exports.recordVitals = (input, user) =>
   });
 
 exports.history = async (patientId, { limit = 20 }) => (await repo.vitalsOf(patientId, limit)).map(withFlags);
-exports.queue = () => repo.queue();
+
+exports.queue = (filters) => repo.queue(filters);
 
 async function activeAdmission(client, id) {
   const a = await repo.admission(id, client);
