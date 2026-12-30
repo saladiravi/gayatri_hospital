@@ -43,39 +43,47 @@ exports.queue = async ({ search = '', status = 'all' } = {}) => {
   // Escape % _ \ so they are searched as normal characters
   const term = `%${String(search).trim().replace(/[\\%_]/g, '\\$&')}%`;
   const filter = STATUS_FILTERS.some((f) => f.value === status) ? status : 'all';
-
- const params = [term, filter];
+  const params = [term, filter];
 
   // Waiting = no vitals today, Completed = vitals recorded today
   const where = `
     WHERE (q.name ILIKE $1 OR q.uhid ILIKE $1)
       AND ($2::text = 'all' OR q.vitals_today = ($2::text = 'completed'))`;
 
-  const opdPending = (await exec()(
+  const opd = (await exec()(
     `SELECT * FROM (
-       SELECT v.id AS visit_id, v.token_no, v.status, p.id AS patient_id, p.uhid, p.name, p.age, p.gender, p.allergies, d.full_name AS doctor,
+       SELECT v.id AS visit_id, v.token_no, v.status AS visit_status, p.id AS patient_id, p.uhid, p.name, p.age, p.gender, p.allergies, d.full_name AS doctor,
               EXISTS (SELECT 1 FROM vitals t WHERE t.patient_id = v.patient_id AND t.recorded_at::date = CURRENT_DATE) AS vitals_today
-         FROM visits v JOIN patients p ON p.id = v.patient_id LEFT JOIN users d ON d.id = v.doctor_id
+         FROM visits v
+         JOIN patients p ON p.id = v.patient_id
+         LEFT JOIN users d ON d.id = v.doctor_id
         WHERE v.visit_date = CURRENT_DATE AND v.visit_type = 'OPD'
      ) q
      ${where}
-       AND (q.status IN ('WAITING','CONSULTING') OR q.vitals_today)
+       AND (q.visit_status IN ('WAITING','CONSULTING') OR q.vitals_today)
      ORDER BY q.token_no`, params)).rows;
 
   const admitted = (await exec()(
     `SELECT * FROM (
-       SELECT a.id AS admission_id, p.id AS patient_id, p.uhid, p.name, p.allergies, r.room_no,
+       SELECT a.id AS admission_id, p.id AS patient_id, p.uhid, p.name, p.age, p.gender, p.allergies, r.room_no, d.full_name AS doctor,
               (SELECT max(recorded_at) FROM vitals t WHERE t.patient_id = a.patient_id) AS last_vitals_at,
               EXISTS (SELECT 1 FROM vitals t WHERE t.patient_id = a.patient_id AND t.recorded_at::date = CURRENT_DATE) AS vitals_today,
               EXISTS (SELECT 1 FROM care_plans c WHERE c.admission_id = a.id) AS has_care_plan
-         FROM admissions a JOIN patients p ON p.id = a.patient_id JOIN rooms r ON r.id = a.room_id
+         FROM admissions a
+         JOIN patients p ON p.id = a.patient_id
+         JOIN rooms r ON r.id = a.room_id
+         LEFT JOIN users d ON d.id = a.doctor_id -- check this column name
         WHERE a.status = 'ADMITTED'
      ) q
      ${where}
      ORDER BY q.room_no`, params)).rows;
 
- return { filters: STATUS_FILTERS, applied: { search, status: filter }, opdPending, admitted };
- 
+  const patients = [
+    ...opd.map((p) => ({ ...p, type: 'OPD' })),
+    ...admitted.map((p) => ({ ...p, type: 'ADMITTED' })),
+  ].map((p) => ({ ...p, status: p.vitals_today ? 'COMPLETED' : 'WAITING' }));
+
+  return { filters: STATUS_FILTERS, applied: { search, status: filter }, patients };
 };
 exports.insertNote = async (n, userId, client) =>
   (await exec(client)('INSERT INTO nursing_notes (admission_id, shift, note_text, created_by) VALUES ($1,$2,$3,$4) RETURNING *',
