@@ -32,11 +32,19 @@ exports.vitalsOf = async (patientId, limit) =>
 //       WHERE a.status = 'ADMITTED' ORDER BY r.room_no`)).rows;
 //   return { opdPending, admitted };
 // };
+
+const STATUS_FILTERS = [
+  { label: 'All', value: 'all' },
+  { label: 'Waiting', value: 'waiting' },
+  { label: 'Completed', value: 'completed' },
+];
+
 exports.queue = async ({ search = '', status = 'all' } = {}) => {
   // Escape % _ \ so they are searched as normal characters
   const term = `%${String(search).trim().replace(/[\\%_]/g, '\\$&')}%`;
-  const filter = ['waiting', 'completed'].includes(status) ? status : 'all';
-  const params = [term, filter];
+  const filter = STATUS_FILTERS.some((f) => f.value === status) ? status : 'all';
+
+ const params = [term, filter];
 
   // Waiting = no vitals today, Completed = vitals recorded today
   const where = `
@@ -66,7 +74,8 @@ exports.queue = async ({ search = '', status = 'all' } = {}) => {
      ${where}
      ORDER BY q.room_no`, params)).rows;
 
-  return { opdPending, admitted };
+ return { filters: STATUS_FILTERS, applied: { search, status: filter }, opdPending, admitted };
+ 
 };
 exports.insertNote = async (n, userId, client) =>
   (await exec(client)('INSERT INTO nursing_notes (admission_id, shift, note_text, created_by) VALUES ($1,$2,$3,$4) RETURNING *',
