@@ -39,6 +39,7 @@ const STATUS_FILTERS = [
   { label: 'Completed', value: 'completed' },
 ];
 
+
 exports.queue = async ({ search = '', status = 'all' } = {}) => {
   // Escape % _ \ so they are searched as normal characters
   const term = `%${String(search).trim().replace(/[\\%_]/g, '\\$&')}%`;
@@ -65,14 +66,14 @@ exports.queue = async ({ search = '', status = 'all' } = {}) => {
 
   const admitted = (await exec()(
     `SELECT * FROM (
-       SELECT a.id AS admission_id, p.id AS patient_id, p.uhid, p.name, p.age, p.gender, p.allergies, r.room_no, d.full_name AS doctor,
+       SELECT a.id AS admission_id, a.visit_id, p.id AS patient_id, p.uhid, p.name, p.age, p.gender, p.allergies, r.room_no, d.full_name AS doctor,
               (SELECT max(recorded_at) FROM vitals t WHERE t.patient_id = a.patient_id) AS last_vitals_at,
               EXISTS (SELECT 1 FROM vitals t WHERE t.patient_id = a.patient_id AND t.recorded_at::date = CURRENT_DATE) AS vitals_today,
               EXISTS (SELECT 1 FROM care_plans c WHERE c.admission_id = a.id) AS has_care_plan
          FROM admissions a
          JOIN patients p ON p.id = a.patient_id
          JOIN rooms r ON r.id = a.room_id
-         LEFT JOIN users d ON d.id = a.doctor_id -- check this column name
+         LEFT JOIN users d ON d.id = a.doctor_id
         WHERE a.status = 'ADMITTED'
      ) q
      ${where}
