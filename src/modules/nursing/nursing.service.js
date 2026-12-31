@@ -9,6 +9,15 @@ const repo = require('./nursing.repo');
 
 const withFlags = (v) => ({ ...v, flags: flags(v) });
 
+exports.updateVitals = (id, input, user) =>
+  withTransaction(async (c) => {
+    if (!/^\d+$/.test(id)) throw new AppError(404, 'VITALS_NOT_FOUND', 'Vitals not found');
+    const vitals = await repo.updateVitals(id, input, c);
+    if (!vitals) throw new AppError(404, 'VITALS_NOT_FOUND', 'Vitals not found');
+    await audit(c, user, 'UPDATE_VITALS', 'vitals', vitals.id);
+    return withFlags(vitals);
+  });
+
 exports.recordVitals = (input, user) =>
   withTransaction(async (c) => {
     if (!(await repo.patientExists(input.patientId, c))) throw new AppError(404, 'PATIENT_NOT_FOUND', 'Patient not found');

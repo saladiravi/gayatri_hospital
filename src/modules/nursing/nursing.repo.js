@@ -4,6 +4,28 @@ exports.patientExists = async (id, client) => (await exec(client)('SELECT 1 FROM
 exports.visit = async (id, client) => (await exec(client)('SELECT id, patient_id, visit_type FROM visits WHERE id = $1', [id])).rows[0];
 exports.admission = async (id, client) => (await exec(client)('SELECT id, patient_id, status FROM admissions WHERE id = $1', [id])).rows[0];
 
+const VITAL_COLUMNS = {
+  bpSystolic: 'bp_systolic',
+  bpDiastolic: 'bp_diastolic',
+  pulse: 'pulse',
+  temperatureF: 'temperature_f',
+  spo2: 'spo2',
+  respRate: 'resp_rate',
+  weightKg: 'weight_kg',
+  painScore: 'pain_score',
+  note: 'note',
+};
+
+exports.updateVitals = async (id, input, c) => {
+  // Only known columns go into the SQL; values are passed as parameters
+  const keys = Object.keys(VITAL_COLUMNS).filter((k) => input[k] !== undefined);
+  const set = keys.map((k, i) => `${VITAL_COLUMNS[k]} = $${i + 2}`).join(', ');
+  const { rows } = await exec(c)(
+    `UPDATE vitals SET ${set} WHERE id = $1 RETURNING *`,
+    [id, ...keys.map((k) => input[k])]);
+  return rows[0];
+};
+
 exports.insertVitals = async (v, userId, client) =>
   (await exec(client)(
     `INSERT INTO vitals (patient_id, visit_id, admission_id, bp_systolic, bp_diastolic, pulse, temperature_f, spo2, resp_rate, weight_kg, pain_score, note, recorded_by)

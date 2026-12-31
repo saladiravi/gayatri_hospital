@@ -17,6 +17,6 @@ router.post('/nursing-notes', write, validate(s.addNote), c.addNote);
 router.get('/admissions/:id/nursing-notes', read, validate(s.idParam), c.notes);
 router.post('/care-plans', write, validate(s.addPlan), c.addPlan);
 router.get('/admissions/:id/care-plans', read, validate(s.idParam), c.plans);
-
+router.patch('/vitals/:id', write, validate(s.updateVitals), c.updateVitals);
 
 module.exports = router;

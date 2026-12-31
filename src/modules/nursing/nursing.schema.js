@@ -21,4 +21,22 @@ const addPlan = z.object({
   body: z.object({ admissionId: id, goal: z.string().trim().min(2).max(300), plan: z.string().trim().min(2).max(1000), reviewDate: date.optional() }).strict(),
 });
 
-module.exports = { recordVitals, history, addNote, addPlan, idParam };
+const updateVitals = z.object({
+  params: z.object({ id: z.string().regex(/^\d+$/) }),
+  body: z
+    .object({
+      bpSystolic: z.number().int().min(40).max(300),
+      bpDiastolic: z.number().int().min(20).max(200),
+      pulse: z.number().int().min(20).max(300),
+      temperatureF: z.number().min(80).max(115),
+      spo2: z.number().int().min(0).max(100),
+      respRate: z.number().int().min(4).max(80),
+      weightKg: z.number().positive().max(500),
+      painScore: z.number().int().min(0).max(10),
+      note: z.string().max(1000),
+    })
+    .partial()
+    .strict()
+    .refine((body) => Object.keys(body).length > 0, { message: 'Send at least one field to update' }),
+});
+module.exports = { updateVitals,recordVitals, history, addNote, addPlan, idParam };
