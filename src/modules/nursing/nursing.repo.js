@@ -75,7 +75,7 @@ exports.queue = async ({ search = '', status = 'all' } = {}) => {
 
   const opd = (await exec()(
     `SELECT * FROM (
-       SELECT v.id AS visit_id, v.token_no, v.status AS visit_status, p.id AS patient_id, p.uhid, p.name, p.age, p.gender, p.allergies, d.full_name AS doctor,
+       SELECT v.id AS visit_id, v.token_no, v.status AS visit_status, p.id AS patient_id, p.uhid, p.name,p.phone, p.age, p.gender, p.allergies, d.full_name AS doctor,
               EXISTS (SELECT 1 FROM vitals t WHERE t.patient_id = v.patient_id AND t.recorded_at::date = CURRENT_DATE) AS vitals_today
          FROM visits v
          JOIN patients p ON p.id = v.patient_id
@@ -88,7 +88,7 @@ exports.queue = async ({ search = '', status = 'all' } = {}) => {
 
   const admitted = (await exec()(
     `SELECT * FROM (
-       SELECT a.id AS admission_id, a.visit_id, p.id AS patient_id, p.uhid, p.name, p.age, p.gender, p.allergies, r.room_no, d.full_name AS doctor,
+       SELECT a.id AS admission_id, a.visit_id, p.id AS patient_id, p.uhid, p.name,p.phone, p.age, p.gender, p.allergies, r.room_no, d.full_name AS doctor,
               (SELECT max(recorded_at) FROM vitals t WHERE t.patient_id = a.patient_id) AS last_vitals_at,
               EXISTS (SELECT 1 FROM vitals t WHERE t.patient_id = a.patient_id AND t.recorded_at::date = CURRENT_DATE) AS vitals_today,
               EXISTS (SELECT 1 FROM care_plans c WHERE c.admission_id = a.id) AS has_care_plan
