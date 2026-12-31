@@ -35,7 +35,7 @@ exports.insertVitals = async (v, userId, client) =>
      
 exports.vitalsOf = async (patientId, limit) =>
   (await exec()(
-    `SELECT v.*, u.full_name AS recorded_by_name FROM vitals v JOIN users u ON u.id = v.recorded_by
+    `SELECT v.*, u.full_name AS recorded_by_name,u.role AS recorded_role FROM vitals v JOIN users u ON u.id = v.recorded_by
       WHERE v.patient_id = $1 ORDER BY v.recorded_at DESC LIMIT $2`, [patientId, limit])).rows;
 
 // exports.queue = async () => {
