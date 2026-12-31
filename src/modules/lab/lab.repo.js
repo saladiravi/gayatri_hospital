@@ -2,22 +2,45 @@ const { exec } = require('../../db/pool');
 const { buildUpdate } = require('../../utils/sql');
 
 exports.listTests = async ({ q, category, limit, offset }) => {
-  const where = `($1::text IS NULL OR name ILIKE $1) AND ($2::text IS NULL OR category = $2)`;
+  const where = `($1::text IS NULL OR t.name ILIKE $1) AND ($2::text IS NULL OR t.category = $2)`;
   const args = [q ? `%${q}%` : null, category || null];
-  const rows = (await exec()(`SELECT * FROM lab_test_master WHERE ${where} ORDER BY category, name LIMIT $3 OFFSET $4`, [...args, limit, offset])).rows;
-  const total = (await exec()(`SELECT count(*)::int AS n FROM lab_test_master WHERE ${where}`, args)).rows[0].n;
+
+  const rows = (await exec()(
+    `SELECT t.*, a.entered_by_name, a.entered_by_role, a.entered_at
+       FROM lab_test_master t
+       LEFT JOIN LATERAL (
+         SELECT COALESCE(al.full_name, al.username) AS entered_by_name,
+                al.role AS entered_by_role,
+                al.logged_at AS entered_at
+           FROM audit_logs al
+          WHERE al.entity = 'lab_test_master'
+            AND al.entity_id = t.id::text
+            AND al.action LIKE 'ADD\\_LAB\\_TEST%'
+          ORDER BY al.logged_at
+          LIMIT 1
+       ) a ON true
+      WHERE ${where}
+      ORDER BY t.category, t.name
+      LIMIT $3 OFFSET $4`,
+    [...args, limit, offset])).rows;
+
+  const total = (await exec()(
+    `SELECT count(*)::int AS n FROM lab_test_master t WHERE ${where}`, args)).rows[0].n;
+
   return { rows, total };
 };
 exports.findTest = async (id, client) => (await exec(client)('SELECT * FROM lab_test_master WHERE id = $1', [id])).rows[0];
+
 exports.insertTest = async (t, client) =>
   (await exec(client)(
-    `INSERT INTO lab_test_master (name, category, sample_type, price, turnaround, fasting_required, normal_range, result_unit, instructions)
-     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING *`,
-    [t.name, t.category, t.sampleType, t.price, t.turnaround, t.fastingRequired, t.normalRange ?? null, t.resultUnit ?? null, t.instructions ?? null])).rows[0];
+    `INSERT INTO lab_test_master (name, category, sample_type, price, turnaround, fasting_required, normal_range, result_unit, instructions, is_active, available_to_order)
+     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11) RETURNING *`,
+    [t.name, t.category, t.sampleType, t.price, t.turnaround, t.fastingRequired, t.normalRange ?? null, t.resultUnit ?? null, t.instructions ?? null, t.isActive ?? true, t.availableToOrder ?? true])).rows[0];
+
 exports.updateTest = async (id, data, client) => {
   const q = buildUpdate('lab_test_master', id, data, {
     name: 'name', category: 'category', sampleType: 'sample_type', price: 'price', turnaround: 'turnaround', fastingRequired: 'fasting_required',
-    normalRange: 'normal_range', resultUnit: 'result_unit', instructions: 'instructions', isActive: 'is_active',
+    normalRange: 'normal_range', resultUnit: 'result_unit', instructions: 'instructions', isActive: 'is_active', availableToOrder: 'available_to_order',
   });
   return (await exec(client)(q.text, q.values)).rows[0];
 };

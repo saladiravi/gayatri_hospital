@@ -9,16 +9,27 @@ const test = {
   price: z.number().min(0).max(1000000), turnaround: z.enum(TAT), fastingRequired: z.boolean(),
   normalRange: text(100), resultUnit: text(30), instructions: text(300),
 };
-const createTest = z.object({ body: z.object({ ...test, fastingRequired: test.fastingRequired.default(false),
-  normalRange: test.normalRange.optional(), resultUnit: test.resultUnit.optional(), instructions: test.instructions.optional() }).strict() });
+const createTest = z.object({
+  body: z.object({
+    ...test,
+    fastingRequired: test.fastingRequired.default(false),
+    normalRange: test.normalRange.optional(),
+    resultUnit: test.resultUnit.optional(),
+    instructions: test.instructions.optional(),
+    isActive: z.boolean().default(true),
+    availableToOrder: z.boolean().default(true),
+  }).strict(),
+});
 const updateTest = z.object({
   params: z.object({ id }),
   body: z.object({
     name: test.name.optional(), category: test.category.optional(), sampleType: test.sampleType.optional(), price: test.price.optional(),
     turnaround: test.turnaround.optional(), fastingRequired: test.fastingRequired.optional(), normalRange: test.normalRange.optional(),
     resultUnit: test.resultUnit.optional(), instructions: test.instructions.optional(), isActive: z.boolean().optional(),
+    availableToOrder: z.boolean().optional(),
   }).strict().refine((o) => Object.keys(o).length > 0, 'send at least one field'),
 });
+
 const listTests = z.object({ query: z.object({ q: text(50).optional(), category: z.enum(CATEGORIES).optional(), ...paging }) });
 
 const listOrders = z.object({
